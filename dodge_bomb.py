@@ -54,6 +54,22 @@ def gameover(screen: pg.Surface) -> None:
     time.sleep(5)
 
 
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    大きさの異なる爆弾Surfaceのリストと加速度のリストを作る関数
+    引数：なし
+    戻り値：タプル（爆弾Surfaceのリスト，加速度のリスト）
+    """
+    bb_imgs = []
+    for r in range(1, 11):  # 半径10～100の10段階
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -61,9 +77,8 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))  # 爆弾用の空Surface
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  # 半径10の赤い円
-    bb_img.set_colorkey((0, 0, 0))  # 黒い部分を透明にする
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_img = bb_imgs[0]
     bb_rct = bb_img.get_rect()
     bb_rct.center = random.randint(10, WIDTH - 10), random.randint(10, HEIGHT - 10)
     vx, vy = +5, +5  # 爆弾の横方向速度，縦方向速度
@@ -88,12 +103,18 @@ def main():
         if check_bound(kk_rct) != (True, True):  # 画面外なら更新前の位置に戻す
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         screen.blit(kk_img, kk_rct)
-        bb_rct.move_ip(vx, vy)
+        stage = min(tmr // 500, 9)  # 10秒ごとに段階が上がる
+        bb_img = bb_imgs[stage]
+        bb_rct.width = bb_img.get_rect().width
+        bb_rct.height = bb_img.get_rect().height
+        avx, avy = vx * bb_accs[stage], vy * bb_accs[stage]
+        bb_rct.move_ip(avx, avy)
         yoko, tate = check_bound(bb_rct)
         if not yoko:  # 横方向にはみ出たら反転
             vx *= -1
         if not tate:  # 縦方向にはみ出たら反転
             vy *= -1
+        bb_rct.clamp_ip(screen.get_rect())  # 拡大・加速で壁に埋まらないよう画面内に戻す
         screen.blit(bb_img, bb_rct)
         pg.display.update()
         tmr += 1
