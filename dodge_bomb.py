@@ -109,6 +109,21 @@ def calc_orientation(org: pg.Rect, dst: pg.Rect,
     return diff_x * scale, diff_y * scale
 
 
+def draw_status(screen: pg.Surface, tmr: int, stage: int) -> None:
+    """
+    画面左上に生存時間と爆弾のレベルを表示する関数
+    引数：screen 画面Surface，tmr 経過フレーム数，stage 爆弾の段階（0～9）
+    戻り値：なし
+    """
+    font = pg.font.Font(None, 40)
+    sec = tmr / 50  # 50fpsなのでフレーム数を秒に換算
+    txt = font.render(f"Time: {sec:.1f}s  Level: {stage + 1}", True, (255, 255, 255))
+    bg_rct = txt.get_rect().inflate(20, 10)  # 文字の周りに余白をとる
+    bg_rct.topleft = 10, 10
+    pg.draw.rect(screen, (0, 0, 0), bg_rct)  # 背景に埋もれないよう黒地を敷く
+    screen.blit(txt, txt.get_rect(center=bg_rct.center))
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -158,6 +173,7 @@ def main():
             vy *= -1
         bb_rct.clamp_ip(screen.get_rect())  # 拡大・加速で壁に埋まらないよう画面内に戻す
         screen.blit(bb_img, bb_rct)
+        draw_status(screen, tmr, stage)
         pg.display.update()
         tmr += 1
         clock.tick(50)
