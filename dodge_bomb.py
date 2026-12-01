@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -91,6 +92,23 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     }
 
 
+def calc_orientation(org: pg.Rect, dst: pg.Rect,
+                     current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    orgからdstへ向かう方向ベクトルを計算する関数
+    引数：org 爆弾Rect，dst こうかとんRect，current_xy 現在の速度ベクトル
+    戻り値：ノルムが√50になるよう正規化した方向ベクトル
+    ただし，距離が300未満なら慣性として現在の速度ベクトルを返す
+    """
+    diff_x = dst.centerx - org.centerx
+    diff_y = dst.centery - org.centery
+    norm = math.hypot(diff_x, diff_y)
+    if norm < 300:  # 近すぎる場合はすぐゲームオーバーにならないよう慣性で進む
+        return current_xy
+    scale = math.sqrt(50) / norm
+    return diff_x * scale, diff_y * scale
+
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -126,6 +144,7 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])
         kk_img = kk_imgs[tuple(sum_mv)]  # 飛ぶ方向に応じた画像に切り替える
         screen.blit(kk_img, kk_rct)
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  # こうかとんに近づく
         stage = min(tmr // 500, 9)  # 10秒ごとに段階が上がる
         bb_img = bb_imgs[stage]
         bb_rct.width = bb_img.get_rect().width
