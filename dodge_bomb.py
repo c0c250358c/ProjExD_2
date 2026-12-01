@@ -124,7 +124,7 @@ def draw_status(screen: pg.Surface, tmr: int, stage: int) -> None:
     screen.blit(txt, txt.get_rect(center=bg_rct.center))
 
 
-def main():
+def main() -> None:
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load("fig/pg_bg.jpg")    
